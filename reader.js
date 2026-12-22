@@ -13,10 +13,15 @@ const cd = (date, done) => !date ? h('span', { class: 'badge cd' }, 'Sans date')
 const box = done => h('span', { 'aria-hidden': 'true' }, done ? '☑' : '☐');
 
 function loginScreen(msg) {
+  const inp = (id, type, ph, ac, val = '') => h('input', { id, type, autocomplete: ac, placeholder: ph, value: val, style: 'width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px' });
+  const mailVal = () => document.getElementById('mail').value.trim();
+  const client = mail => sbClient({ url: cfg.url, anonKey: cfg.anonKey, email: mail, storageKey: 'reader-session' });
   app.replaceChildren(h('div', { class: 'card', style: 'max-width:380px;margin:12vh auto' }, h('h1', {}, '🎓 Candidatures master'),
-    h('p', { class: 'muted small' }, 'Lecture seule. Un lien de connexion sera envoyé à ton adresse.'),
-    h('input', { id: 'mail', type: 'email', autocomplete: 'email', placeholder: 'ton adresse e-mail', value: localStorage.getItem('reader-email') || '', style: 'width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px' }),
-    h('button', { class: 'primary', style: 'width:100%', onclick: async e => { const mail = document.getElementById('mail').value.trim(); if (!mail) return; e.target.disabled = true; localStorage.setItem('reader-email', mail); try { await sbClient({ url: cfg.url, anonKey: cfg.anonKey, email: mail, storageKey: 'reader-session' }).sendLink(location.origin + location.pathname); loginScreen('Lien envoyé : ouvre-le depuis ta boîte mail, sur cet appareil.'); } catch (x) { loginScreen(x.message); } } }, 'Recevoir le lien de connexion'),
+    h('p', { class: 'muted small' }, 'Lecture seule. Connecte-toi avec ton e-mail et ton mot de passe, ou reçois un lien de connexion.'),
+    inp('mail', 'email', 'ton adresse e-mail', 'username', localStorage.getItem('reader-email') || ''),
+    inp('pwd', 'password', 'mot de passe', 'current-password'),
+    h('button', { class: 'primary', style: 'width:100%;margin-bottom:10px', onclick: async e => { const mail = mailVal(), pw = document.getElementById('pwd').value; if (!mail || !pw) return loginScreen('Entre ton e-mail et ton mot de passe.'); e.target.disabled = true; localStorage.setItem('reader-email', mail); try { await client(mail).signInPassword(mail, pw); location.reload(); } catch (x) { loginScreen(x.message.includes('400') ? 'E-mail ou mot de passe incorrect.' : x.message); } } }, 'Se connecter'),
+    h('button', { style: 'width:100%', onclick: async e => { const mail = mailVal(); if (!mail) return loginScreen('Entre ton e-mail.'); e.target.disabled = true; localStorage.setItem('reader-email', mail); try { await client(mail).sendLink(location.origin + location.pathname); loginScreen('Lien envoyé : ouvre-le depuis ta boîte mail, sur cet appareil.'); } catch (x) { loginScreen(x.message); } } }, 'Recevoir un lien de connexion'),
     msg ? h('p', { class: 'small' }, msg) : null));
 }
 
