@@ -12,7 +12,7 @@ const fmt = s => s ? new Date(s + 'T12:00:00').toLocaleDateString('fr-FR', { wee
 const cd = (date, done) => !date ? h('span', { class: 'badge cd' }, 'Sans date') : done ? h('span', { class: 'badge cd gr' }, 'Fait') : (n => h('span', { class: 'badge cd ' + (n < 7 ? 'red' : n < 30 ? 'or' : 'gr') }, n < 0 ? `Retard ${-n} j` : n === 0 ? "Aujourd'hui" : n === 1 ? 'Demain' : `J-${n}`))(days(date));
 const box = done => h('span', { 'aria-hidden': 'true' }, done ? '☑' : '☐');
 
-function loginScreen(msg) {
+function loginScreen(msg, codeStep) {
   const inp = (id, type, ph, ac, val = '') => h('input', { id, type, autocomplete: ac, placeholder: ph, value: val, style: 'width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px' });
   const mailVal = () => document.getElementById('mail').value.trim();
   const client = mail => sbClient({ url: cfg.url, anonKey: cfg.anonKey, email: mail, storageKey: 'reader-session' });
@@ -21,7 +21,9 @@ function loginScreen(msg) {
     inp('mail', 'email', 'ton adresse e-mail', 'username', localStorage.getItem('reader-email') || ''),
     inp('pwd', 'password', 'mot de passe', 'current-password'),
     h('button', { class: 'primary', style: 'width:100%;margin-bottom:10px', onclick: async e => { const mail = mailVal(), pw = document.getElementById('pwd').value; if (!mail || !pw) return loginScreen('Entre ton e-mail et ton mot de passe.'); e.target.disabled = true; localStorage.setItem('reader-email', mail); try { await client(mail).signInPassword(mail, pw); location.reload(); } catch (x) { loginScreen(x.message.includes('400') ? 'E-mail ou mot de passe incorrect.' : x.message); } } }, 'Se connecter'),
-    h('button', { style: 'width:100%', onclick: async e => { const mail = mailVal(); if (!mail) return loginScreen('Entre ton e-mail.'); e.target.disabled = true; localStorage.setItem('reader-email', mail); try { await client(mail).sendLink(location.origin + location.pathname); loginScreen('Lien envoyé : ouvre-le depuis ta boîte mail, sur cet appareil.'); } catch (x) { loginScreen(x.message); } } }, 'Recevoir un lien de connexion'),
+    codeStep ? h('div', {}, inp('code', 'text', 'code reçu par e-mail', 'one-time-code'), h('button', { class: 'primary', style: 'width:100%;margin-bottom:10px', onclick: async e => { const mail = mailVal(), c = document.getElementById('code').value.replace(/\s/g, ''); if (!mail || !c) return loginScreen('Entre ton e-mail et le code.', true); e.target.disabled = true; try { await client(mail).verifyCode(mail, c); location.reload(); } catch (x) { loginScreen('Code incorrect ou expiré. Demande-en un nouveau.', true); } } }, 'Valider le code')) : null,
+    h('button', { style: 'width:100%;margin-bottom:10px', onclick: async e => { const mail = mailVal(); if (!mail) return loginScreen('Entre ton e-mail.'); e.target.disabled = true; localStorage.setItem('reader-email', mail); try { await client(mail).sendLink(location.origin + location.pathname); loginScreen('Code envoyé : saisis-le ci-dessus (le lien dans le mail marche aussi, sur cet appareil).', true); } catch (x) { loginScreen(x.message); } } }, 'Recevoir un code par e-mail'),
+    h('button', { style: 'display:none', onclick: async e => { const mail = mailVal(); if (!mail) return loginScreen('Entre ton e-mail.'); e.target.disabled = true; localStorage.setItem('reader-email', mail); try { await client(mail).sendLink(location.origin + location.pathname); loginScreen('Lien envoyé : ouvre-le depuis ta boîte mail, sur cet appareil.'); } catch (x) { loginScreen(x.message); } } }, 'Recevoir un lien de connexion'),
     msg ? h('p', { class: 'small' }, msg) : null));
 }
 

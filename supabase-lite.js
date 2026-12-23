@@ -27,6 +27,12 @@ export function sbClient({ url, anonKey, email, storage = globalThis.localStorag
       const j = await r.json();
       save({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 });
     },
+    async verifyCode(mail, token) {
+      const r = await fetchFn(`${base}/auth/v1/verify`, { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }), body: JSON.stringify({ type: 'email', email: mail, token }) });
+      if (!r.ok) await fail(r, 'Code');
+      const j = await r.json();
+      save({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000 });
+    },
     async token() {
       let s = load(); if (!s) throw new Error('Non connecté à Supabase.');
       if (s.expires_at - Date.now() > 60_000) return s.access_token;
